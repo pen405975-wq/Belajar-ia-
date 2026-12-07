@@ -1,0 +1,857 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Exam Simulator - Dosen Penguji Kritis</title>
+    <!-- Tailwind CSS untuk styling modern & responsif -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Font Inter untuk keterbacaan optimal -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- Lucide Icons untuk ikon antarmuka -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f8fafc;
+        }
+        /* Animasi transisi halus */
+        .fade-in {
+            animation: fadeIn 0.35s ease-out forwards;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        /* Custom scrollbar */
+        ::-webkit-scrollbar {
+            width: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f1f5f9;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 9999px;
+        }
+    </style>
+</head>
+<body class="text-slate-800 min-h-screen flex flex-col">
+
+    <!-- Header / Navbar -->
+    <header class="bg-white border-b border-slate-200 sticky top-0 z-30 shadow-sm">
+        <div class="max-w-5xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
+            <div class="flex items-center gap-2.5">
+                <div class="bg-indigo-600 text-white p-2 rounded-xl shadow-sm">
+                    <i data-lucide="graduation-cap" class="w-5 h-5"></i>
+                </div>
+                <div>
+                    <h1 class="font-bold text-slate-900 text-base sm:text-lg leading-tight">AI Exam Simulator</h1>
+                    <p class="text-xs text-slate-500 hidden sm:block">Mode Dosen Penguji Kritis & Perfeksionis</p>
+                </div>
+            </div>
+
+            <!-- Timer Badge saat ujian berlangsung -->
+            <div id="header-timer-container" class="hidden items-center gap-3">
+                <div id="timer-badge" class="flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-indigo-50 text-indigo-700 font-bold text-sm border border-indigo-200 transition-colors">
+                    <i data-lucide="clock" class="w-4 h-4"></i>
+                    <span id="timer-display">00:00</span>
+                </div>
+                <button onclick="confirmQuitExam()" class="text-xs font-medium text-slate-500 hover:text-rose-600 px-2.5 py-1.5 rounded-lg hover:bg-rose-50 transition-colors">
+                    Keluar
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content Container -->
+    <main class="flex-grow max-w-4xl w-full mx-auto px-4 sm:px-6 py-8">
+
+        <!-- 1. HALAMAN KONFIGURASI PROMPT & TIMER -->
+        <section id="setup-screen" class="fade-in space-y-6">
+            <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-6 sm:p-8">
+                <div class="mb-6">
+                    <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-indigo-50 text-indigo-700 mb-3">
+                        <i data-lucide="sparkles" class="w-3.5 h-3.5"></i> Generator Kuis Adaptif AI
+                    </span>
+                    <h2 class="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">Atur Ujian & Waktu Anda</h2>
+                    <p class="text-slate-600 mt-1.5 text-sm sm:text-base">Masukkan materi atau prompt ujian yang diinginkan, pilih durasi timer sesuai kebutuhan Anda, lalu mulai simulasi ujian.</p>
+                </div>
+
+                <div class="space-y-5">
+                    <!-- Input Topik / Prompt -->
+                    <div>
+                        <label for="topic-prompt" class="block text-sm font-semibold text-slate-700 mb-2">
+                            Materi / Prompt Ujian <span class="text-rose-500">*</span>
+                        </label>
+                        <textarea id="topic-prompt" rows="3" 
+                            class="w-full rounded-xl border border-slate-300 px-4 py-3 text-slate-800 placeholder-slate-400 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200 outline-none transition-all text-sm sm:text-base"
+                            placeholder="Contoh: Desain Komunikasi Visual (CorelDRAW, Figma, Prinsip Desain, Teori Animasi, Macromedia Flash 8) atau Bahasa Inggris tingkat lanjut..."></textarea>
+                        
+                        <!-- Preset Topik Cepat -->
+                        <div class="mt-2.5 flex flex-wrap gap-2 items-center">
+                            <span class="text-xs font-medium text-slate-500">Isi Cepat:</span>
+                            <button type="button" onclick="setPresetTopic('DKV: Design Brief, Prinsip Desain, CorelDRAW, Figma, Website, Teori Animasi, dan Macromedia Flash 8')" 
+                                class="text-xs bg-slate-100 hover:bg-indigo-50 hover:text-indigo-700 text-slate-700 px-3 py-1.5 rounded-lg font-medium transition-colors border border-slate-200">
+                                🎨 DKV & Multimedia
+                            </button>
+                            <button type="button" onclick="setPresetTopic('PPKn SMA: Menjiwai Pancasila sebagai Ideologi Terbuka & Demokrasi Konstitusional berdasarkan UUD NRI 1945')" 
+                                class="text-xs bg-slate-100 hover:bg-indigo-50 hover:text-indigo-700 text-slate-700 px-3 py-1.5 rounded-lg font-medium transition-colors border border-slate-200">
+                                🇮🇩 PPKn & UUD 1945
+                            </button>
+                            <button type="button" onclick="setPresetTopic('Advanced English Grammar: Error Recognition, Structural Inversion, Subjunctive, dan Subject-Verb Agreement')" 
+                                class="text-xs bg-slate-100 hover:bg-indigo-50 hover:text-indigo-700 text-slate-700 px-3 py-1.5 rounded-lg font-medium transition-colors border border-slate-200">
+                                📚 Advanced English
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Pengaturan Jumlah Soal & Timer Kustom -->
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-5 pt-2">
+                        <!-- Jumlah Soal -->
+                        <div class="bg-slate-50 p-4 rounded-xl border border-slate-200">
+                            <label for="question-count" class="block text-sm font-semibold text-slate-700 mb-2 flex items-center gap-2">
+                                <i data-lucide="list-ordered" class="w-4 h-4 text-indigo-600"></i> Jumlah Soal Pilihan Ganda
+                            </label>
+                            <select id="question-count" class="w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2.5 text-sm font-medium text-slate-800 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200 outline-none">
+                                <option value="5">5 Soal (Latihan Singkat)</option>
+                                <option value="10" selected>10 Soal (Standar Ujian)</option>
+                                <option value="15">15 Soal (Ujian Intensif)</option>
+                            </select>
+                            <p class="text-xs text-slate-500 mt-2">Setiap soal memiliki 5 opsi jawaban (A, B, C, D, E).</p>
+                        </div>
+
+                        <!-- Pengaturan Timer oleh Pengguna -->
+                        <div class="bg-slate-50 p-4 rounded-xl border border-slate-200">
+                            <label class="block text-sm font-semibold text-slate-700 mb-2 flex items-center gap-2">
+                                <i data-lucide="timer" class="w-4 h-4 text-indigo-600"></i> Pengaturan Timer Ujian
+                            </label>
+                            
+                            <div class="flex items-center gap-2 mb-2.5">
+                                <input type="number" id="custom-minutes" min="0" max="180" value="10" 
+                                    class="w-24 rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-bold text-slate-800 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200 outline-none text-center">
+                                <span class="text-sm font-medium text-slate-700">Menit</span>
+                                <span class="text-xs text-slate-400 ml-1">(0 = Tanpa batas waktu)</span>
+                            </div>
+
+                            <!-- Pilihan Cepat Durasi Timer -->
+                            <div class="flex flex-wrap gap-1.5">
+                                <button type="button" onclick="setTimerMinutes(3)" class="text-xs px-2.5 py-1 rounded-md bg-white border border-slate-300 hover:border-indigo-500 hover:text-indigo-600 font-medium transition-colors">3 Mnt</button>
+                                <button type="button" onclick="setTimerMinutes(5)" class="text-xs px-2.5 py-1 rounded-md bg-white border border-slate-300 hover:border-indigo-500 hover:text-indigo-600 font-medium transition-colors">5 Mnt</button>
+                                <button type="button" onclick="setTimerMinutes(10)" class="text-xs px-2.5 py-1 rounded-md bg-white border border-slate-300 hover:border-indigo-500 hover:text-indigo-600 font-medium transition-colors">10 Mnt</button>
+                                <button type="button" onclick="setTimerMinutes(15)" class="text-xs px-2.5 py-1 rounded-md bg-white border border-slate-300 hover:border-indigo-500 hover:text-indigo-600 font-medium transition-colors">15 Mnt</button>
+                                <button type="button" onclick="setTimerMinutes(0)" class="text-xs px-2.5 py-1 rounded-md bg-white border border-slate-300 hover:border-indigo-500 hover:text-indigo-600 font-medium transition-colors">Bebas</button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Opsional: API Key jika dijalankan di luar environment Canvas / AI Studio -->
+                    <details class="group border border-slate-200 rounded-xl bg-slate-50/70">
+                        <summary class="flex items-center justify-between cursor-pointer px-4 py-3 text-xs font-semibold text-slate-600 select-none">
+                            <span class="flex items-center gap-2">
+                                <i data-lucide="key" class="w-3.5 h-3.5 text-slate-500"></i> Pengaturan Lanjutan (Gemini API Key Opsional)
+                            </span>
+                            <i data-lucide="chevron-down" class="w-4 h-4 text-slate-400 group-open:rotate-180 transition-transform"></i>
+                        </summary>
+                        <div class="px-4 pb-4 pt-1 border-t border-slate-200/60">
+                            <p class="text-xs text-slate-500 mb-2">Jika Anda menjalankan file ini secara lokal di browser, masukkan Gemini API Key Anda. Jika dijalankan di dalam Google AI Studio / Canvas, biarkan kosong.</p>
+                            <input type="password" id="user-api-key" placeholder="AIzaSy..." 
+                                class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs text-slate-800 focus:border-indigo-500 outline-none">
+                        </div>
+                    </details>
+
+                    <!-- Tombol Mulai -->
+                    <div class="pt-2">
+                        <button id="start-btn" onclick="generateQuiz()" 
+                            class="w-full bg-indigo-600 hover:bg-indigo-700 active:bg-indigo-800 text-white font-bold py-3.5 px-6 rounded-xl shadow-md hover:shadow-lg transition-all flex items-center justify-center gap-2.5 text-base cursor-pointer">
+                            <i data-lucide="play" class="w-5 h-5 fill-current"></i>
+                            <span>Buat Soal & Mulai Ujian Sekarang</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Panduan Singkat Penggunaan di Google AI Studio -->
+            <div class="bg-indigo-900 text-indigo-50 rounded-2xl p-6 shadow-sm">
+                <h3 class="font-bold text-base flex items-center gap-2 mb-2 text-white">
+                    <i data-lucide="info" class="w-5 h-5 text-indigo-300"></i> Cara Memasukkan ke Google AI Studio
+                </h3>
+                <ol class="list-decimal list-inside text-xs sm:text-sm space-y-1.5 text-indigo-100 leading-relaxed">
+                    <li>Buka <strong>Google AI Studio</strong> (<code>aistudio.google.com</code>) dan masuk ke menu <strong>Build</strong> atau <strong>Starter Apps</strong>.</li>
+                    <li>Buat aplikasi baru berbasis HTML/Web, lalu tempelkan seluruh kode HTML ini ke dalam editor kode.</li>
+                    <li>Atau simpan kode ini menjadi file <code>ujian.html</code>, masukkan API Key dari Google AI Studio pada menu <em>Pengaturan Lanjutan</em> di atas, dan jalankan langsung di browser Anda!</li>
+                </ol>
+            </div>
+        </section>
+
+        <!-- 2. HALAMAN LOADING (AI MENYUSUN SOAL) -->
+        <section id="loading-screen" class="hidden fade-in py-16 text-center">
+            <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-8 sm:p-12 max-w-lg mx-auto">
+                <div class="relative w-16 h-16 mx-auto mb-6">
+                    <div class="absolute inset-0 rounded-full border-4 border-indigo-100"></div>
+                    <div class="absolute inset-0 rounded-full border-4 border-indigo-600 border-t-transparent animate-spin"></div>
+                    <div class="absolute inset-0 flex items-center justify-center text-indigo-600">
+                        <i data-lucide="brain-circuit" class="w-7 h-7"></i>
+                    </div>
+                </div>
+                <h3 class="text-xl font-bold text-slate-900 mb-2">Dosen Penguji Sedang Menyusun Soal...</h3>
+                <p id="loading-subtitle" class="text-sm text-slate-500 leading-relaxed">
+                    Merancang pertanyaan analitis dengan 5 opsi jawaban yang mengecoh dan pembahasan mendalam sesuai materi Anda.
+                </p>
+            </div>
+        </section>
+
+        <!-- 3. HALAMAN UJIAN INTERAKTIF -->
+        <section id="quiz-screen" class="hidden fade-in space-y-6">
+            <!-- Progress & Navigasi Nomor Soal -->
+            <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 sm:p-5">
+                <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+                    <span id="question-progress-text" class="text-sm font-bold text-slate-700">Soal 1 dari 10</span>
+                    <span id="answered-count-text" class="text-xs font-semibold px-2.5 py-1 rounded-full bg-slate-100 text-slate-600">0 Terjawab</span>
+                </div>
+                <!-- Progress Bar -->
+                <div class="w-full bg-slate-100 h-2 rounded-full overflow-hidden mb-4">
+                    <div id="progress-bar" class="bg-indigo-600 h-full transition-all duration-300" style="width: 10%"></div>
+                </div>
+                <!-- Grid Nomor Soal -->
+                <div id="question-nav-dots" class="flex flex-wrap gap-1.5">
+                    <!-- Diisi via JS -->
+                </div>
+            </div>
+
+            <!-- Kartu Soal Utama -->
+            <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-6 sm:p-8">
+                <div class="mb-6">
+                    <span id="question-category-badge" class="inline-block text-xs font-semibold uppercase tracking-wider text-indigo-600 bg-indigo-50 px-3 py-1 rounded-lg mb-3">
+                        Analisis Konsep
+                    </span>
+                    <h3 id="question-text" class="text-lg sm:text-xl font-bold text-slate-900 leading-relaxed">
+                        Memuat teks pertanyaan...
+                    </h3>
+                </div>
+
+                <!-- Daftar 5 Opsi Jawaban (A - E) -->
+                <div id="options-container" class="space-y-3">
+                    <!-- Diisi via JS -->
+                </div>
+
+                <!-- Navigasi Bawah Soal -->
+                <div class="mt-8 pt-6 border-t border-slate-100 flex items-center justify-between gap-4">
+                    <button id="prev-btn" onclick="prevQuestion()" 
+                        class="px-4 py-2.5 rounded-xl border border-slate-300 text-slate-700 font-semibold text-sm hover:bg-slate-50 disabled:opacity-40 disabled:pointer-events-none flex items-center gap-2 transition-colors cursor-pointer">
+                        <i data-lucide="arrow-left" class="w-4 h-4"></i> Sebelumnya
+                    </button>
+
+                    <button id="next-btn" onclick="nextQuestion()" 
+                        class="px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-sm flex items-center gap-2 shadow-sm transition-colors cursor-pointer">
+                        <span>Selanjutnya</span> <i data-lucide="arrow-right" class="w-4 h-4"></i>
+                    </button>
+
+                    <button id="finish-btn" onclick="confirmSubmitExam()" 
+                        class="hidden px-6 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm items-center gap-2 shadow-sm transition-colors cursor-pointer">
+                        <i data-lucide="check-circle-2" class="w-4 h-4"></i> Selesai & Lihat Nilai
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- 4. HALAMAN HASIL & PEMBAHASAN DOSEN PENGUJI -->
+        <section id="result-screen" class="hidden fade-in space-y-6">
+            <!-- Kartu Ringkasan Skor -->
+            <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-6 sm:p-8 text-center">
+                <div id="score-icon-wrapper" class="w-16 h-16 rounded-2xl bg-indigo-50 text-indigo-600 flex items-center justify-center mx-auto mb-4">
+                    <i data-lucide="award" class="w-9 h-9"></i>
+                </div>
+                <h2 class="text-2xl sm:text-3xl font-extrabold text-slate-900">Hasil Evaluasi Ujian</h2>
+                <p id="result-status-message" class="text-slate-600 text-sm sm:text-base mt-1 max-w-xl mx-auto">
+                    Berikut adalah analisis performa dan pembahasan kritis untuk setiap butir soal.
+                </p>
+
+                <!-- Statistik Grid -->
+                <div class="grid grid-cols-3 gap-3 sm:gap-4 max-w-lg mx-auto my-6">
+                    <div class="bg-slate-50 p-4 rounded-xl border border-slate-200">
+                        <div class="text-xs font-semibold text-slate-500 uppercase">Skor Akhir</div>
+                        <div id="final-score" class="text-2xl sm:text-3xl font-black text-indigo-600 mt-1">0</div>
+                    </div>
+                    <div class="bg-emerald-50/70 p-4 rounded-xl border border-emerald-200">
+                        <div class="text-xs font-semibold text-emerald-700 uppercase">Benar</div>
+                        <div id="correct-count" class="text-2xl sm:text-3xl font-black text-emerald-600 mt-1">0</div>
+                    </div>
+                    <div class="bg-rose-50/70 p-4 rounded-xl border border-rose-200">
+                        <div class="text-xs font-semibold text-rose-700 uppercase">Salah / Kosong</div>
+                        <div id="wrong-count" class="text-2xl sm:text-3xl font-black text-rose-600 mt-1">0</div>
+                    </div>
+                </div>
+
+                <div class="flex flex-wrap justify-center gap-3">
+                    <button onclick="resetToSetup()" 
+                        class="px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-sm flex items-center gap-2 shadow-sm transition-colors cursor-pointer">
+                        <i data-lucide="rotate-ccw" class="w-4 h-4"></i> Buat Kuis Baru
+                    </button>
+                    <button onclick="retakeSameQuiz()" 
+                        class="px-5 py-2.5 rounded-xl border border-slate-300 hover:bg-slate-50 text-slate-700 font-semibold text-sm flex items-center gap-2 transition-colors cursor-pointer">
+                        <i data-lucide="repeat" class="w-4 h-4"></i> Ulangi Soal Ini
+                    </button>
+                </div>
+            </div>
+
+            <!-- Daftar Pembahasan Mendalam -->
+            <div class="space-y-4">
+                <h3 class="text-lg font-bold text-slate-900 flex items-center gap-2 px-1">
+                    <i data-lucide="book-open-check" class="w-5 h-5 text-indigo-600"></i> Pembahasan Kritis Dosen Penguji
+                </h3>
+                <div id="review-container" class="space-y-4">
+                    <!-- Diisi via JS -->
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- Custom Modal Dialog (Pengganti alert() dan confirm()) -->
+    <div id="custom-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 backdrop-blur-xs p-4">
+        <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl border border-slate-200 fade-in">
+            <div class="flex items-start gap-3.5">
+                <div id="modal-icon-bg" class="p-2.5 rounded-xl bg-amber-50 text-amber-600 shrink-0">
+                    <i id="modal-icon" data-lucide="alert-triangle" class="w-6 h-6"></i>
+                </div>
+                <div class="flex-1">
+                    <h4 id="modal-title" class="text-lg font-bold text-slate-900">Konfirmasi</h4>
+                    <p id="modal-message" class="text-sm text-slate-600 mt-1.5 leading-relaxed">Pesan modal</p>
+                </div>
+            </div>
+            <div id="modal-actions" class="mt-6 flex justify-end gap-2.5">
+                <button id="modal-cancel-btn" onclick="closeModal()" class="px-4 py-2 rounded-xl border border-slate-300 text-slate-700 font-semibold text-sm hover:bg-slate-50 transition-colors cursor-pointer">
+                    Batal
+                </button>
+                <button id="modal-confirm-btn" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-sm transition-colors cursor-pointer">
+                    Ya, Lanjutkan
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Inisialisasi ikon Lucide
+        lucide.createIcons();
+
+        // State Global Aplikasi
+        let quizData = [];
+        let currentQuestionIndex = 0;
+        let userAnswers = []; // Menyimpan index jawaban (0-4) atau null
+        let timerInterval = null;
+        let remainingSeconds = 0;
+        let totalConfiguredSeconds = 0;
+
+        // Helper untuk Preset Topik & Timer
+        function setPresetTopic(text) {
+            document.getElementById('topic-prompt').value = text;
+        }
+
+        function setTimerMinutes(mins) {
+            document.getElementById('custom-minutes').value = mins;
+        }
+
+        // Fungsi Modal Kustom (Menggantikan alert & confirm bawaan browser)
+        function showModal({ title, message, type = 'warning', confirmText = 'Ya, Lanjutkan', showCancel = true, onConfirm = null }) {
+            const modal = document.getElementById('custom-modal');
+            const titleEl = document.getElementById('modal-title');
+            const msgEl = document.getElementById('modal-message');
+            const cancelBtn = document.getElementById('modal-cancel-btn');
+            const confirmBtn = document.getElementById('modal-confirm-btn');
+            const iconBg = document.getElementById('modal-icon-bg');
+
+            titleEl.textContent = title;
+            msgEl.textContent = message;
+            confirmBtn.textContent = confirmText;
+
+            if (type === 'danger') {
+                iconBg.className = 'p-2.5 rounded-xl bg-rose-50 text-rose-600 shrink-0';
+                confirmBtn.className = 'px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-semibold text-sm transition-colors cursor-pointer';
+            } else if (type === 'info') {
+                iconBg.className = 'p-2.5 rounded-xl bg-indigo-50 text-indigo-600 shrink-0';
+                confirmBtn.className = 'px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-sm transition-colors cursor-pointer';
+            } else {
+                iconBg.className = 'p-2.5 rounded-xl bg-amber-50 text-amber-600 shrink-0';
+                confirmBtn.className = 'px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-sm transition-colors cursor-pointer';
+            }
+
+            cancelBtn.style.display = showCancel ? 'inline-flex' : 'none';
+
+            confirmBtn.onclick = () => {
+                closeModal();
+                if (onConfirm) onConfirm();
+            };
+
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeModal() {
+            const modal = document.getElementById('custom-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        // Berpindah tampilan layar
+        function switchScreen(screenId) {
+            ['setup-screen', 'loading-screen', 'quiz-screen', 'result-screen'].forEach(id => {
+                document.getElementById(id).classList.add('hidden');
+            });
+            document.getElementById(screenId).classList.remove('hidden');
+
+            const headerTimer = document.getElementById('header-timer-container');
+            if (screenId === 'quiz-screen') {
+                headerTimer.classList.remove('hidden');
+                headerTimer.classList.add('flex');
+            } else {
+                headerTimer.classList.add('hidden');
+                headerTimer.classList.remove('flex');
+            }
+        }
+
+        // Fungsi Utama Memanggil Gemini API untuk Generate Soal
+        async function generateQuiz() {
+            const topic = document.getElementById('topic-prompt').value.trim();
+            const count = parseInt(document.getElementById('question-count').value, 10);
+            const minutes = parseInt(document.getElementById('custom-minutes').value, 10);
+            const customKey = document.getElementById('user-api-key').value.trim();
+
+            if (!topic) {
+                showModal({
+                    title: 'Materi Belum Diisi',
+                    message: 'Silakan masukkan topik atau prompt materi ujian terlebih dahulu sebelum memulai.',
+                    type: 'warning',
+                    confirmText: 'Mengerti',
+                    showCancel: false
+                });
+                return;
+            }
+
+            if (isNaN(minutes) || minutes < 0) {
+                showModal({
+                    title: 'Durasi Timer Tidak Valid',
+                    message: 'Masukkan angka menit yang valid (0 untuk tanpa batas waktu, atau minimal 1 menit).',
+                    type: 'warning',
+                    confirmText: 'Perbaiki',
+                    showCancel: false
+                });
+                return;
+            }
+
+            switchScreen('loading-screen');
+
+            // Gunakan API key kosong (otomatis disuntikkan oleh Canvas/AI Studio) atau key input pengguna
+            const apiKey = customKey || "";
+            const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${apiKey}`;
+
+            const systemInstruction = `Bertindaklah sebagai dosen penguji tingkat tinggi yang sangat kritis, teliti, analitis, dan perfeksionis. 
+Tugas Anda adalah membuatkan soal ujian pilihan ganda yang menguji pemahaman konsep mendalam (HOTS), bukan sekadar hafalan dangkal.
+Aturan wajib:
+1. Buat tepat ${count} soal pilihan ganda.
+2. Setiap soal WAJIB memiliki tepat 5 opsi jawaban (index 0 sampai 4, mewakili A, B, C, D, E) dengan panjang dan struktur yang setara agar tidak mudah ditebak.
+3. Pengecoh (distractor) harus masuk akal secara akademis namun salah secara konsep.
+4. Sertakan pembahasan (rationale) yang tajam menjelaskan mengapa jawaban benar itu tepat dan mengapa opsi pengecoh lainnya keliru.
+5. Gunakan bahasa yang sesuai dengan prompt pengguna (Bahasa Indonesia jika prompt berbahasa Indonesia, kecuali istilah teknis atau soal bahasa asing).`;
+
+            const userQuery = `Buatkan ${count} soal pilihan ganda tingkat lanjut berdasarkan materi berikut:\n\n${topic}`;
+
+            const payload = {
+                contents: [{ parts: [{ text: userQuery }] }],
+                systemInstruction: {
+                    parts: [{ text: systemInstruction }]
+                },
+                generationConfig: {
+                    responseMimeType: "application/json",
+                    responseSchema: {
+                        type: "ARRAY",
+                        items: {
+                            type: "OBJECT",
+                            properties: {
+                                category: { type: "STRING", description: "Sub-topik atau kategori soal singkat" },
+                                question: { type: "STRING", description: "Teks pertanyaan ujian yang jelas dan kritis" },
+                                options: {
+                                    type: "ARRAY",
+                                    items: { type: "STRING" },
+                                    description: "Tepat 5 opsi jawaban (A, B, C, D, E) tanpa awalan huruf A./B."
+                                },
+                                correctIndex: { type: "INTEGER", description: "Indeks jawaban benar (0, 1, 2, 3, atau 4)" },
+                                explanation: { type: "STRING", description: "Pembahasan kritis dan mendalam dari dosen penguji" }
+                            },
+                            required: ["category", "question", "options", "correctIndex", "explanation"]
+                        }
+                    }
+                }
+            };
+
+            try {
+                const response = await fetchWithRetry(apiUrl, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+
+                const result = await response.json();
+                const rawText = result?.candidates?.[0]?.content?.parts?.[0]?.text;
+
+                if (!rawText) {
+                    throw new Error("Respons AI kosong atau tidak sesuai format.");
+                }
+
+                const parsedQuestions = JSON.parse(rawText);
+
+                if (!Array.isArray(parsedQuestions) || parsedQuestions.length === 0) {
+                    throw new Error("Gagal mem-parsing daftar soal.");
+                }
+
+                // Validasi dan sanitasi opsi agar selalu 5 opsi
+                quizData = parsedQuestions.map(q => ({
+                    category: q.category || 'Evaluasi Konsep',
+                    question: q.question,
+                    options: (q.options || []).slice(0, 5),
+                    correctIndex: (q.correctIndex >= 0 && q.correctIndex < 5) ? q.correctIndex : 0,
+                    explanation: q.explanation || 'Tidak ada pembahasan tambahan.'
+                }));
+
+                startQuizSession(minutes);
+
+            } catch (error) {
+                console.error("Error generating quiz:", error);
+                switchScreen('setup-screen');
+                showModal({
+                    title: 'Gagal Membuat Soal AI',
+                    message: 'Terjadi kendala saat menghubungi Gemini API. Pastikan koneksi internet stabil atau periksa API Key Anda pada menu Pengaturan Lanjutan jika menjalankan di luar Google AI Studio.',
+                    type: 'danger',
+                    confirmText: 'Tutup',
+                    showCancel: false
+                });
+            }
+        }
+
+        // Exponential Backoff untuk ketahanan request API
+        async function fetchWithRetry(url, options, maxRetries = 3) {
+            let delay = 1000;
+            for (let i = 0; i < maxRetries; i++) {
+                const res = await fetch(url, options);
+                if (res.ok) return res;
+                if (res.status === 429 || res.status >= 500) {
+                    await new Promise(r => setTimeout(r, delay));
+                    delay *= 2;
+                } else {
+                    const errBody = await res.text();
+                    throw new Error(`HTTP ${res.status}: ${errBody}`);
+                }
+            }
+            throw new Error("Batas percobaan ulang API terlampaui.");
+        }
+
+        // Memulai Sesi Ujian & Timer
+        function startQuizSession(minutes) {
+            currentQuestionIndex = 0;
+            userAnswers = new Array(quizData.length).fill(null);
+            totalConfiguredSeconds = minutes * 60;
+            remainingSeconds = totalConfiguredSeconds;
+
+            switchScreen('quiz-screen');
+            renderQuestionNavDots();
+            renderCurrentQuestion();
+            setupTimer(minutes);
+        }
+
+        function setupTimer(minutes) {
+            clearInterval(timerInterval);
+            const timerDisplay = document.getElementById('timer-display');
+            const timerBadge = document.getElementById('timer-badge');
+
+            if (minutes <= 0) {
+                timerDisplay.textContent = "Tanpa Batas";
+                timerBadge.className = "flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-slate-100 text-slate-700 font-bold text-sm border border-slate-200";
+                return;
+            }
+
+            updateTimerUI();
+            timerInterval = setInterval(() => {
+                remainingSeconds--;
+                updateTimerUI();
+
+                if (remainingSeconds <= 0) {
+                    clearInterval(timerInterval);
+                    handleTimeUp();
+                }
+            }, 1000);
+        }
+
+        function updateTimerUI() {
+            const timerDisplay = document.getElementById('timer-display');
+            const timerBadge = document.getElementById('timer-badge');
+
+            const mins = Math.floor(remainingSeconds / 60);
+            const secs = remainingSeconds % 60;
+            timerDisplay.textContent = `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+
+            // Peringatan visual jika waktu tersisa kurang dari 20% atau di bawah 30 detik
+            if (remainingSeconds <= 30 || (totalConfiguredSeconds > 0 && remainingSeconds / totalConfiguredSeconds <= 0.2)) {
+                timerBadge.className = "flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-rose-50 text-rose-700 font-bold text-sm border border-rose-300 animate-pulse";
+            } else {
+                timerBadge.className = "flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-indigo-50 text-indigo-700 font-bold text-sm border border-indigo-200";
+            }
+        }
+
+        function handleTimeUp() {
+            showModal({
+                title: 'Waktu Ujian Habis!',
+                message: 'Durasi timer yang Anda atur telah berakhir. Sistem akan otomatis mengunci jawaban dan menampilkan hasil evaluasi Anda.',
+                type: 'warning',
+                confirmText: 'Lihat Hasil Sekarang',
+                showCancel: false,
+                onConfirm: () => finishExam()
+            });
+        }
+
+        // Render Navigasi Nomor Soal
+        function renderQuestionNavDots() {
+            const container = document.getElementById('question-nav-dots');
+            container.innerHTML = '';
+
+            quizData.forEach((_, idx) => {
+                const btn = document.createElement('button');
+                btn.textContent = idx + 1;
+                btn.onclick = () => {
+                    currentQuestionIndex = idx;
+                    renderCurrentQuestion();
+                };
+
+                const isCurrent = idx === currentQuestionIndex;
+                const isAnswered = userAnswers[idx] !== null;
+
+                let baseClass = "w-8 h-8 rounded-lg text-xs font-bold transition-all cursor-pointer flex items-center justify-center ";
+                if (isCurrent) {
+                    baseClass += "bg-indigo-600 text-white ring-2 ring-indigo-300";
+                } else if (isAnswered) {
+                    baseClass += "bg-indigo-100 text-indigo-800 border border-indigo-300";
+                } else {
+                    baseClass += "bg-slate-100 text-slate-600 hover:bg-slate-200";
+                }
+
+                btn.className = baseClass;
+                container.appendChild(btn);
+            });
+
+            const answeredCount = userAnswers.filter(a => a !== null).length;
+            document.getElementById('answered-count-text').textContent = `${answeredCount} dari ${quizData.length} Terjawab`;
+        }
+
+        // Render Soal Aktif
+        function renderCurrentQuestion() {
+            const q = quizData[currentQuestionIndex];
+            const total = quizData.length;
+
+            document.getElementById('question-progress-text').textContent = `Soal ${currentQuestionIndex + 1} dari ${total}`;
+            document.getElementById('progress-bar').style.width = `${((currentQuestionIndex + 1) / total) * 100}%`;
+            document.getElementById('question-category-badge').textContent = q.category;
+            document.getElementById('question-text').textContent = q.question;
+
+            const optionsContainer = document.getElementById('options-container');
+            optionsContainer.innerHTML = '';
+            const letters = ['A', 'B', 'C', 'D', 'E'];
+
+            q.options.forEach((optText, optIdx) => {
+                const isSelected = userAnswers[currentQuestionIndex] === optIdx;
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.onclick = () => selectOption(optIdx);
+
+                btn.className = `w-full text-left p-4 rounded-xl border-2 transition-all flex items-start gap-3.5 cursor-pointer ${
+                    isSelected 
+                    ? 'border-indigo-600 bg-indigo-50/70 text-indigo-950 shadow-xs' 
+                    : 'border-slate-200 hover:border-indigo-300 hover:bg-slate-50 text-slate-700'
+                }`;
+
+                btn.innerHTML = `
+                    <span class="w-7 h-7 rounded-lg flex items-center justify-center text-xs font-extrabold shrink-0 mt-0.5 transition-colors ${
+                        isSelected ? 'bg-indigo-600 text-white' : 'bg-slate-100 text-slate-600'
+                    }">
+                        ${letters[optIdx]}
+                    </span>
+                    <span class="text-sm sm:text-base font-medium leading-relaxed">${escapeHtml(optText)}</span>
+                `;
+                optionsContainer.appendChild(btn);
+            });
+
+            // Atur tombol Prev / Next / Finish
+            document.getElementById('prev-btn').disabled = currentQuestionIndex === 0;
+            const nextBtn = document.getElementById('next-btn');
+            const finishBtn = document.getElementById('finish-btn');
+
+            if (currentQuestionIndex === total - 1) {
+                nextBtn.classList.add('hidden');
+                finishBtn.classList.remove('hidden');
+                finishBtn.classList.add('flex');
+            } else {
+                nextBtn.classList.remove('hidden');
+                finishBtn.classList.add('hidden');
+                finishBtn.classList.remove('flex');
+            }
+
+            renderQuestionNavDots();
+        }
+
+        function selectOption(optIdx) {
+            userAnswers[currentQuestionIndex] = optIdx;
+            renderCurrentQuestion();
+        }
+
+        function prevQuestion() {
+            if (currentQuestionIndex > 0) {
+                currentQuestionIndex--;
+                renderCurrentQuestion();
+            }
+        }
+
+        function nextQuestion() {
+            if (currentQuestionIndex < quizData.length - 1) {
+                currentQuestionIndex++;
+                renderCurrentQuestion();
+            }
+        }
+
+        function confirmSubmitExam() {
+            const unanswered = userAnswers.filter(a => a === null).length;
+            const msg = unanswered > 0 
+                ? `Masih ada ${unanswered} soal yang belum Anda jawab. Apakah Anda yakin ingin mengakhiri ujian sekarang?`
+                : `Semua soal telah terjawab. Apakah Anda yakin ingin mengumpulkan jawaban dan melihat hasil evaluasi?`;
+
+            showModal({
+                title: 'Kumpulkan Jawaban Ujian?',
+                message: msg,
+                type: 'info',
+                confirmText: 'Ya, Kumpulkan',
+                showCancel: true,
+                onConfirm: () => finishExam()
+            });
+        }
+
+        function confirmQuitExam() {
+            showModal({
+                title: 'Keluar dari Ujian?',
+                message: 'Progres ujian Anda saat ini akan hilang dan timer akan dihentikan.',
+                type: 'danger',
+                confirmText: 'Ya, Keluar',
+                showCancel: true,
+                onConfirm: () => {
+                    clearInterval(timerInterval);
+                    switchScreen('setup-screen');
+                }
+            });
+        }
+
+        // Selesai Ujian & Hitung Skor
+        function finishExam() {
+            clearInterval(timerInterval);
+            switchScreen('result-screen');
+
+            let correct = 0;
+            quizData.forEach((q, idx) => {
+                if (userAnswers[idx] === q.correctIndex) {
+                    correct++;
+                }
+            });
+
+            const total = quizData.length;
+            const wrong = total - correct;
+            const score = Math.round((correct / total) * 100);
+
+            document.getElementById('final-score').textContent = score;
+            document.getElementById('correct-count').textContent = correct;
+            document.getElementById('wrong-count').textContent = wrong;
+
+            const statusMsg = document.getElementById('result-status-message');
+            if (score >= 85) {
+                statusMsg.textContent = "Luar biasa! Pemahaman konseptual Anda sangat tajam dan memenuhi standar dosen penguji.";
+            } else if (score >= 65) {
+                statusMsg.textContent = "Cukup baik, namun masih terdapat beberapa jebakan konsep yang perlu Anda perhatikan pada pembahasan di bawah.";
+            } else {
+                statusMsg.textContent = "Perlu pendalaman materi lebih serius. Pelajari analisis kritis pada setiap soal yang keliru di bawah ini.";
+            }
+
+            renderReviewList();
+        }
+
+        // Render Pembahasan Soal
+        function renderReviewList() {
+            const container = document.getElementById('review-container');
+            container.innerHTML = '';
+            const letters = ['A', 'B', 'C', 'D', 'E'];
+
+            quizData.forEach((q, idx) => {
+                const userAns = userAnswers[idx];
+                const isCorrect = userAns === q.correctIndex;
+
+                const card = document.createElement('div');
+                card.className = `bg-white rounded-2xl border p-5 sm:p-6 shadow-xs ${
+                    isCorrect ? 'border-emerald-200' : 'border-rose-200'
+                }`;
+
+                let optionsHtml = '';
+                q.options.forEach((opt, oIdx) => {
+                    const isThisCorrect = oIdx === q.correctIndex;
+                    const isThisUserChoice = oIdx === userAns;
+
+                    let badgeStyle = "border-slate-200 bg-slate-50/50 text-slate-600";
+                    let statusTag = "";
+
+                    if (isThisCorrect) {
+                        badgeStyle = "border-emerald-500 bg-emerald-50 text-emerald-900 font-semibold";
+                        statusTag = `<span class="ml-auto text-xs font-bold text-emerald-700 bg-emerald-100 px-2 py-0.5 rounded">Kunci Jawaban</span>`;
+                    } else if (isThisUserChoice && !isThisCorrect) {
+                        badgeStyle = "border-rose-400 bg-rose-50 text-rose-900 font-medium";
+                        statusTag = `<span class="ml-auto text-xs font-bold text-rose-700 bg-rose-100 px-2 py-0.5 rounded">Jawaban Anda</span>`;
+                    }
+
+                    optionsHtml += `
+                        <div class="p-3 rounded-xl border text-xs sm:text-sm flex items-center gap-2.5 ${badgeStyle}">
+                            <span class="font-extrabold">${letters[oIdx]}.</span>
+                            <span>${escapeHtml(opt)}</span>
+                            ${statusTag}
+                        </div>
+                    `;
+                });
+
+                card.innerHTML = `
+                    <div class="flex items-center justify-between gap-2 mb-3">
+                        <span class="text-xs font-bold text-slate-500 uppercase">Soal #${idx + 1} • ${escapeHtml(q.category)}</span>
+                        <span class="inline-flex items-center gap-1 text-xs font-bold px-2.5 py-1 rounded-full ${
+                            isCorrect ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-800'
+                        }">
+                            ${isCorrect ? '✓ Tepat' : (userAns === null ? '− Tidak Dijawab' : '✕ Keliru')}
+                        </span>
+                    </div>
+                    <p class="font-bold text-slate-900 text-sm sm:text-base mb-4 leading-relaxed">${escapeHtml(q.question)}</p>
+                    <div class="space-y-2 mb-4">${optionsHtml}</div>
+                    <div class="bg-indigo-50/80 border border-indigo-100 rounded-xl p-4 text-xs sm:text-sm text-slate-700 leading-relaxed">
+                        <strong class="text-indigo-900 block mb-1">Analisis & Pembahasan Dosen Penguji:</strong>
+                        ${escapeHtml(q.explanation)}
+                    </div>
+                `;
+                container.appendChild(card);
+            });
+        }
+
+        function resetToSetup() {
+            clearInterval(timerInterval);
+            switchScreen('setup-screen');
+        }
+
+        function retakeSameQuiz() {
+            const minutes = parseInt(document.getElementById('custom-minutes').value, 10) || 0;
+            startQuizSession(minutes);
+        }
+
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+    </script>
+</body>
+</html>

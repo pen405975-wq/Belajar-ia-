@@ -1,0 +1,6 @@
+{
+  "name": "Bahasa - The World Language Adventure",
+  "description": "An educational open-world cozy 2D pixel RPG where you travel with Lino, Rico, Stevan, and Mark across cultures to master world languages, tend botanical gardens, and conquer the Tower of Babel's Echo.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

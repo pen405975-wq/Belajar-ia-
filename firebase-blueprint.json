@@ -1,0 +1,176 @@
+{
+  "entities": {
+    "PelajarProfile": {
+      "title": "PelajarProfile",
+      "description": "Cloud profile and TARGET+ 5-hour educational progression state for PELAJAR AI.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "description": "Firebase Auth UID of the profile owner.",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "fullName": {
+          "type": "string",
+          "description": "Student or teacher full name.",
+          "maxLength": 60
+        },
+        "email": {
+          "type": "string",
+          "description": "Account email address.",
+          "maxLength": 100
+        },
+        "role": {
+          "type": "string",
+          "description": "Role inside PELAJAR AI.",
+          "enum": ["student", "teacher"]
+        },
+        "educationTrack": {
+          "type": "string",
+          "description": "School track (SMK vocational practice or SMA).",
+          "enum": ["SMK", "SMA"]
+        },
+        "province": {
+          "type": "string",
+          "description": "Student or teacher Indonesian province/region.",
+          "maxLength": 80
+        },
+        "regency": {
+          "type": "string",
+          "description": "Student or teacher regency / kabupaten / kota.",
+          "maxLength": 80
+        },
+        "smkMajorId": {
+          "type": "string",
+          "description": "Selected SMK competency major ID among 128 majors.",
+          "maxLength": 40
+        },
+        "smkMajorName": {
+          "type": "string",
+          "description": "Selected SMK competency major name.",
+          "maxLength": 120
+        },
+        "smkBidang": {
+          "type": "string",
+          "description": "Selected SMK bidang keahlian label.",
+          "maxLength": 80
+        },
+        "schoolName": {
+          "type": "string",
+          "description": "Indonesian school name.",
+          "maxLength": 80
+        },
+        "className": {
+          "type": "string",
+          "description": "Active school class name.",
+          "maxLength": 40
+        },
+        "dreamGoal": {
+          "type": "string",
+          "description": "Student future career / dream goal.",
+          "maxLength": 80
+        },
+        "xp": {
+          "type": "integer",
+          "description": "Accumulated experience points from TARGET+ tasks and exams."
+        },
+        "level": {
+          "type": "integer",
+          "description": "Current user level (1 to 100)."
+        },
+        "streak": {
+          "type": "integer",
+          "description": "Consecutive daily learning streak."
+        },
+        "weeklyTargetMinutes": {
+          "type": "integer",
+          "description": "Weekly learning time target in minutes."
+        },
+        "completedMinutesThisWeek": {
+          "type": "integer",
+          "description": "Completed study minutes this week."
+        },
+        "tutorialCompleted": {
+          "type": "boolean",
+          "description": "Whether the Kiki & Daniel school tutorial has been completed."
+        },
+        "voiceEnabled": {
+          "type": "boolean",
+          "description": "Whether HD character voice guidance is enabled."
+        },
+        "programs": {
+          "type": "array",
+          "description": "TARGET+ study programs with 5-hour task timers."
+        },
+        "completedMaterialIds": {
+          "type": "array",
+          "description": "IDs of completed learning materials."
+        },
+        "examResults": {
+          "type": "array",
+          "description": "Quiz and exam score records with feedback."
+        },
+        "unlockedBadgeIds": {
+          "type": "array",
+          "description": "Unlocked achievement badge IDs."
+        },
+        "virtualRewards": {
+          "type": "array",
+          "description": "Earned virtual school rewards."
+        },
+        "weeklyXpSeries": {
+          "type": "array",
+          "description": "Daily XP and minutes for weekly chart."
+        },
+        "monthlyXpSeries": {
+          "type": "array",
+          "description": "Weekly XP and score trend for monthly chart."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server last updated timestamp."
+        }
+      },
+      "required": [
+        "uid",
+        "fullName",
+        "email",
+        "role",
+        "schoolName",
+        "className",
+        "dreamGoal",
+        "xp",
+        "level",
+        "streak",
+        "weeklyTargetMinutes",
+        "completedMinutesThisWeek",
+        "tutorialCompleted",
+        "voiceEnabled",
+        "programs",
+        "completedMaterialIds",
+        "examResults",
+        "unlockedBadgeIds",
+        "virtualRewards",
+        "weeklyXpSeries",
+        "monthlyXpSeries",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}/save/{saveId}": {
+      "schema": {
+        "$ref": "#/entities/PelajarProfile"
+      },
+      "description": "Private PELAJAR AI profile and learning progress stored at saveId = 'pelajar_profile'."
+    }
+  }
+}

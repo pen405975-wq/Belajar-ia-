@@ -1,0 +1,112 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidStringList(arr, maxLen) {
+      return arr is list && arr.size() <= maxLen && (arr.size() == 0 || arr[0] is string);
+    }
+
+    function isValidMapList(arr, maxLen) {
+      return arr is list && arr.size() <= maxLen && (arr.size() == 0 || arr[0] is map);
+    }
+
+    function isValidPelajarProfile(data) {
+      return data.keys().hasAll([
+        'uid', 'fullName', 'email', 'role', 'schoolName', 'className', 'dreamGoal',
+        'xp', 'level', 'streak', 'weeklyTargetMinutes', 'completedMinutesThisWeek',
+        'tutorialCompleted', 'voiceEnabled', 'programs', 'completedMaterialIds',
+        'examResults', 'unlockedBadgeIds', 'virtualRewards', 'weeklyXpSeries',
+        'monthlyXpSeries', 'createdAt', 'updatedAt'
+      ]) &&
+      data.keys().hasOnly([
+        'uid', 'fullName', 'email', 'role', 'educationTrack', 'province', 'regency',
+        'smkMajorId', 'smkMajorName', 'smkBidang', 'schoolName', 'className', 'dreamGoal',
+        'xp', 'level', 'streak', 'weeklyTargetMinutes', 'completedMinutesThisWeek',
+        'tutorialCompleted', 'voiceEnabled', 'programs', 'completedMaterialIds',
+        'examResults', 'unlockedBadgeIds', 'virtualRewards', 'weeklyXpSeries',
+        'monthlyXpSeries', 'createdAt', 'updatedAt'
+      ]) &&
+      isValidId(data.uid) &&
+      data.uid == request.auth.uid &&
+      data.fullName is string && data.fullName.size() >= 1 && data.fullName.size() <= 60 &&
+      data.email is string && data.email.size() >= 3 && data.email.size() <= 100 &&
+      data.role in ['student', 'teacher'] &&
+      (!('educationTrack' in data) || data.educationTrack in ['SMK', 'SMA']) &&
+      (!('province' in data) || (data.province is string && data.province.size() <= 80)) &&
+      (!('regency' in data) || (data.regency is string && data.regency.size() <= 80)) &&
+      (!('smkMajorId' in data) || (data.smkMajorId is string && data.smkMajorId.size() <= 40)) &&
+      (!('smkMajorName' in data) || (data.smkMajorName is string && data.smkMajorName.size() <= 120)) &&
+      (!('smkBidang' in data) || (data.smkBidang is string && data.smkBidang.size() <= 80)) &&
+      data.schoolName is string && data.schoolName.size() >= 1 && data.schoolName.size() <= 80 &&
+      data.className is string && data.className.size() >= 1 && data.className.size() <= 40 &&
+      data.dreamGoal is string && data.dreamGoal.size() >= 1 && data.dreamGoal.size() <= 80 &&
+      data.xp is int && data.xp >= 0 && data.xp <= 10000000 &&
+      data.level is int && data.level >= 0 && data.level <= 100 &&
+      data.streak is int && data.streak >= 0 && data.streak <= 3650 &&
+      data.weeklyTargetMinutes is int && data.weeklyTargetMinutes >= 30 && data.weeklyTargetMinutes <= 3000 &&
+      data.completedMinutesThisWeek is int && data.completedMinutesThisWeek >= 0 && data.completedMinutesThisWeek <= 5000 &&
+      data.tutorialCompleted is bool &&
+      data.voiceEnabled is bool &&
+      isValidMapList(data.programs, 20) &&
+      isValidStringList(data.completedMaterialIds, 100) &&
+      isValidMapList(data.examResults, 50) &&
+      isValidStringList(data.unlockedBadgeIds, 40) &&
+      isValidStringList(data.virtualRewards, 40) &&
+      isValidMapList(data.weeklyXpSeries, 14) &&
+      isValidMapList(data.monthlyXpSeries, 12) &&
+      data.createdAt is timestamp &&
+      data.updatedAt is timestamp;
+    }
+
+    match /users/{userId}/save/{saveId} {
+      allow get: if isSignedIn() && isValidId(userId) && isValidId(saveId) &&
+        request.auth.uid == userId && saveId == 'pelajar_profile';
+      allow list: if false;
+      allow create: if isVerifiedUser() && isValidId(userId) && isValidId(saveId) &&
+        request.auth.uid == userId && saveId == 'pelajar_profile' &&
+        isValidPelajarProfile(incoming()) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser() && isValidId(userId) && isValidId(saveId) &&
+        request.auth.uid == userId && saveId == 'pelajar_profile' &&
+        isValidPelajarProfile(incoming()) &&
+        incoming().uid == existing().uid &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'fullName', 'email', 'role', 'educationTrack', 'province', 'regency',
+          'smkMajorId', 'smkMajorName', 'smkBidang', 'schoolName', 'className', 'dreamGoal',
+          'xp', 'level', 'streak', 'weeklyTargetMinutes', 'completedMinutesThisWeek',
+          'tutorialCompleted', 'voiceEnabled', 'programs', 'completedMaterialIds',
+          'examResults', 'unlockedBadgeIds', 'virtualRewards', 'weeklyXpSeries',
+          'monthlyXpSeries', 'updatedAt'
+        ]);
+      allow delete: if false;
+    }
+  }
+}
